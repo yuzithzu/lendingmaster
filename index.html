@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>LendMaster Pro v3.1 (Auto-Receipt)</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+    :root {
+        --primary: #4f46e5;
+        --primary-gradient: linear-gradient(135deg, #4f46e5, #818cf8);
+        --secondary: #64748b;
+        --success: #10b981;
+        --danger: #ef4444;
+        --danger-gradient: linear-gradient(135deg, #ef4444, #f87171);
+        --warning: #f59e0b;
+        --bg-body: #f3f4f6;
+        --bg-card: #ffffff;
+        --text-main: #1e293b;
+        --text-muted: #94a3b8;
+        --border: #e2e8f0;
+        --shadow-sm: 0 1px 3px rgba(0,0,0,0.1);
+        --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+        --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1);
+        --radius: 16px;
+    }
+
+    [data-theme="dark"] {
+        --bg-body: #0f172a;
+        --bg-card: #1e293b;
+        --text-main: #f8fafc;
+        --text-muted: #cbd5e1;
+        --border: #334155;
+        --shadow-sm: 0 1px 3px rgba(0,0,0,0.5);
+    }
+
+    * { box-sizing: border-box; outline: none; -webkit-tap-highlight-color: transparent; }
+    
+    body { 
+        font-family: 'Poppins', sans-serif; 
+        background-color: var(--bg-body); 
+        color: var(--text-main); 
+        margin: 0; 
+        padding-bottom: 80px; 
+        transition: background-color 0.3s, color 0.3s;
+        background-image: radial-gradient(circle at top right, rgba(79, 70, 229, 0.1), transparent 40%);
+    }
+
+    /* --- Custom Scrollbar --- */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--text-muted); border-radius: 10px; opacity: 0.5; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+
+    /* --- Navbar --- */
+    .navbar {
+        background: rgba(255, 255, 255, 0.9);
+        backdrop-filter: blur(10px);
+        padding: 1rem 1.5rem;
+        display: flex; justify-content: space-between; align-items: center;
+        border-bottom: 1px solid var(--border);
+        position: sticky; top: 0; z-index: 50;
+        box-shadow: var(--shadow-sm);
+    }
+    [data-theme="dark"] .navbar { background: rgba(30, 41, 59, 0.9); }
+
+    .brand { font-weight: 800; font-size: 1.4rem; background: var(--primary-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -0.5px; }
+    
+    .btn-icon-only {
+        background: transparent; border: 1px solid var(--border); color: var(--text-main);
+        width: 40px; height: 40px; border-radius: 12px; cursor: pointer; display: grid; place-items: center; transition: all 0.2s;
+    }
+    .btn-icon-only:hover { background: var(--bg-body); color: var(--primary); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+
+    /* --- Layout --- */
+    .container { max-width: 1280px; margin: 0 auto; padding: 20px; display: grid; grid-template-columns: 340px 1fr; gap: 24px; }
+
+    /* --- Cards --- */
+    .card { 
+        background: var(--bg-card); border-radius: var(--radius); border: 1px solid var(--border); 
+        box-shadow: var(--shadow-md); overflow: hidden; transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+    
+    .card-header { padding: 15px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.01); }
+    .card-title { margin: 0; font-size: 1rem; font-weight: 700; color: var(--text-main); text-transform: uppercase; letter-spacing: 0.5px; }
+    .card-body { padding: 20px; }
+
+    /* --- Form Elements --- */
+    input, select {
+        width: 100%; padding: 12px 15px; background: var(--bg-body); border: 2px solid transparent;
+        border-radius: 12px; color: var(--text-main); font-size: 0.9rem; margin-bottom: 15px;
+        transition: 0.2s; font-family: inherit;
+    }
+    input:focus { border-color: var(--primary); background: var(--bg-card); box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1); }
+    label { display: block; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; }
+
+    .btn-primary {
+        width: 100%; padding: 14px; background: var(--primary-gradient); color: white; border: none;
+        border-radius: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s;
+        box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.3);
+    }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary:hover { filter: brightness(110%); transform: translateY(-1px); }
+
+    /* --- Stats & Charts --- */
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 20px; }
+    .stat-card { background: var(--bg-card); padding: 20px; border-radius: var(--radius); border: 1px solid var(--border); position: relative; overflow: hidden; }
+    .stat-value { font-size: 1.6rem; font-weight: 800; margin-top: 5px; color: var(--text-main); }
+    .stat-icon { position: absolute; right: -10px; bottom: -10px; font-size: 4rem; opacity: 0.05; transform: rotate(-15deg); }
+
+    .chart-container { background: var(--bg-card); padding: 20px; border-radius: var(--radius); border: 1px solid var(--border); height: 260px; margin-bottom: 24px; }
+
+    /* --- SCROLLABLE LIST --- */
+    .scroll-container {
+        max-height: 550px; /* Fixed height para scrollable */
+        overflow-y: auto;
+        padding-right: 2px;
+    }
+
+    .loan-item {
+        display: flex; align-items: center; padding: 15px; border-bottom: 1px solid var(--border);
+        justify-content: space-between; cursor: pointer; border-radius: 8px; margin: 0 5px 5px 5px;
+        transition: 0.2s; animation: slideIn 0.3s ease-out;
+    }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    
+    .loan-item:hover { background-color: var(--bg-body); transform: scale(1.01); }
+    
+    .avatar {
+        width: 45px; height: 45px; border-radius: 12px; background: var(--primary-gradient); color: white;
+        display: grid; place-items: center; font-weight: 700; font-size: 1rem; box-shadow: var(--shadow-md);
+        position: relative;
+    }
+    
+    .status-emoji { position: absolute; bottom: -5px; right: -5px; background: #fff; border-radius: 50%; width: 20px; height: 20px; font-size: 14px; text-align: center; line-height: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+
+    .badge { padding: 4px 8px; border-radius: 6px; font-size: 0.65rem; font-weight: 800; text-transform: uppercase; display: inline-block; margin-top: 4px; }
+    .badge-danger { background: rgba(239, 68, 68, 0.1); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.2); }
+    .badge-success { background: rgba(16, 185, 129, 0.1); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.2); }
+
+    /* --- Tabs --- */
+    .tabs { display: flex; padding: 0 10px; gap: 10px; margin-top: 10px; }
+    .tab { 
+        padding: 8px 16px; cursor: pointer; color: var(--text-muted); font-weight: 600; font-size: 0.85rem; 
+        border-radius: 20px; transition: 0.2s; border: 1px solid transparent;
+    }
+    .tab.active { background: var(--primary); color: white; box-shadow: var(--shadow-md); }
+
+    /* --- Modals --- */
+    .modal { 
+        display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+        background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); z-index: 200; 
+        align-items: center; justify-content: center; 
+    }
+    .modal.active { display: flex; animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    
+    .modal-box { 
+        background: var(--bg-card); width: 90%; max-width: 480px; border-radius: 24px; padding: 25px; 
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        transform: scale(0.95); animation: popUp 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+    @keyframes popUp { to { transform: scale(1); } }
+
+    /* --- FAB --- */
+    .fab {
+        position: fixed; bottom: 30px; right: 30px; width: 65px; height: 65px;
+        background: var(--primary-gradient); color: white; border-radius: 20px;
+        display: none; place-items: center; font-size: 24px;
+        box-shadow: 0 10px 20px rgba(79, 70, 229, 0.4); border: none; cursor: pointer; z-index: 100;
+        transition: transform 0.2s;
+    }
+    .fab:active { transform: scale(0.9) rotate(90deg); }
+
+    /* --- Toast --- */
+    #toast-container { position: fixed; top: 20px; right: 20px; z-index: 1000; display: flex; flex-direction: column; gap: 10px; }
+    .toast {
+        background: var(--bg-card); border-left: 5px solid var(--primary); padding: 15px 20px;
+        border-radius: 8px; box-shadow: var(--shadow-lg); font-size: 0.9rem; font-weight: 500;
+        display: flex; align-items: center; gap: 10px; animation: slideLeft 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    @keyframes slideLeft { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+        .container { grid-template-columns: 1fr; padding: 15px; }
+        .stats-grid { grid-template-columns: 1fr; }
+        .left-panel, .chart-container { display: none; }
+        .fab { display: grid; }
+        .scroll-container { max-height: calc(100vh - 250px); }
+    }
+</style>
+</head>
+<body>
+
+<div id="toast-container"></div>
+
+<nav class="navbar">
+    <div class="brand"><i class="fas fa-wallet" style="margin-right:10px;"></i> LendMaster</div>
+    <div class="nav-actions">
+        <button class="btn-icon-only" onclick="toggleTheme()"><i class="fas fa-moon"></i></button>
+        <button class="btn-icon-only" onclick="exportData()"><i class="fas fa-cloud-download-alt"></i></button>
+        <button class="btn-icon-only" onclick="document.getElementById('importFile').click()"><i class="fas fa-cloud-upload-alt"></i></button>
+        <button class="btn-icon-only" style="color: var(--danger); border-color: rgba(239,68,68,0.3);" onclick="resetApp()"><i class="fas fa-power-off"></i></button>
+    </div>
+</nav>
+<input type="file" id="importFile" hidden onchange="importData(this)">
+
+<div class="container">
+    
+    <div class="left-panel">
+        <div class="card">
+            <div class="card-header"><span class="card-title">New Transaction</span></div>
+            <div class="card-body">
+                <form onsubmit="event.preventDefault(); addLoan();">
+                    <label>Borrower Name</label>
+                    <input type="text" id="name" placeholder="Full Name" autocomplete="off">
+                    <label>Amount (PHP)</label>
+                    <input type="number" id="amount" placeholder="0.00">
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                        <div><label>Interest (%)</label><input type="number" id="interest" value="20"></div>
+                        <div><label>Due Date</label><input type="date" id="dueDate"></div>
+                    </div>
+                    <button type="submit" class="btn-primary"><i class="fas fa-plus"></i> Add Loan</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card" style="margin-top: 24px;">
+            <div class="card-header"><span class="card-title">Recent Activity</span></div>
+            <div id="miniLog" class="card-body scroll-container" style="padding:0; max-height:300px;"></div>
+        </div>
+    </div>
+
+    <div class="right-panel">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Invested</div>
+                <div class="stat-value" id="statCapital">₱0.00</div>
+                <i class="fas fa-briefcase stat-icon"></i>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Collected</div>
+                <div class="stat-value" style="color:var(--success)" id="statCollected">₱0.00</div>
+                <i class="fas fa-hand-holding-usd stat-icon"></i>
+            </div>
+            <div class="stat-card" style="background: var(--danger-gradient); color:white; border:none;">
+                <div class="stat-label" style="color:rgba(255,255,255,0.8)">Collectibles</div>
+                <div class="stat-value" style="color:white" id="statBalance">₱0.00</div>
+                <i class="fas fa-exclamation-circle stat-icon" style="opacity:0.2"></i>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <canvas id="financeChart"></canvas>
+        </div>
+
+        <div class="card">
+            <div class="card-header" style="background:var(--bg-card); padding-bottom:0; border:none; display:block;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                    <span class="card-title">Borrower List</span>
+                    <div class="tabs">
+                        <div class="tab active" onclick="setTab('active', this)">Active</div>
+                        <div class="tab" onclick="setTab('paid', this)">History</div>
+                    </div>
+                </div>
+                <input type="text" id="search" placeholder="🔍 Search borrower..." onkeyup="renderList()" style="margin-bottom:10px;">
+            </div>
+            <div id="loanList" class="scroll-container">
+                </div>
+        </div>
+    </div>
+</div>
+
+<button class="fab" onclick="openModal('addModal')"><i class="fas fa-plus"></i></button>
+
+<div id="addModal" class="modal">
+    <div class="modal-box">
+        <h3 style="margin-top:0;">New Loan Record</h3>
+        <label>Name</label><input type="text" id="m_name">
+        <label>Amount</label><input type="number" id="m_amount">
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+            <div><label>Interest %</label><input type="number" id="m_interest" value="20"></div>
+            <div><label>Due Date</label><input type="date" id="m_dueDate"></div>
+        </div>
+        <button class="btn-primary" onclick="addLoanMobile()">Save Record</button>
+        <button class="btn-primary" style="background:transparent; color:var(--text-muted); box-shadow:none; margin-top:5px;" onclick="closeModal('addModal')">Cancel</button>
+    </div>
+</div>
+
+<div id="payModal" class="modal">
+    <div class="modal-box">
+        <div style="text-align:center; margin-bottom:20px;">
+            <div style="width:60px; height:60px; background:var(--success); color:white; border-radius:50%; display:grid; place-items:center; margin:0 auto 10px auto; font-size:24px;">
+                <i class="fas fa-money-bill-wave"></i>
+            </div>
+            <h3 id="payName" style="margin:0;">-</h3>
+            <small style="color:var(--text-muted)">Add new payment</small>
+        </div>
+        
+        <input type="number" id="payAmount" placeholder="₱0.00" style="font-size:1.5rem; text-align:center; font-weight:700; color:var(--primary); padding:20px;">
+        <input type="text" id="payNote" placeholder="Note (e.g. GCash, Cash)" style="text-align:center;">
+        <input type="date" id="payDate">
+        
+        <button class="btn-primary" style="background: var(--success);" onclick="processPayment()">Confirm Payment</button>
+        <button class="btn-primary" style="background:transparent; color:var(--text-muted); box-shadow:none; margin-top:5px;" onclick="closeModal('payModal')">Cancel</button>
+    </div>
+</div>
+
+<div id="historyModal" class="modal">
+    <div class="modal-box" style="max-width:550px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+            <h3 style="margin:0;">Transaction History</h3>
+            <button onclick="closeModal('historyModal')" style="background:none; border:none; font-size:1.2rem; cursor:pointer;"><i class="fas fa-times"></i></button>
+        </div>
+
+        <div style="background:var(--bg-body); padding:15px; border-radius:12px; margin-bottom:15px; display:grid; grid-template-columns: 1fr 1fr 1fr; gap:5px; text-align:center;">
+            <div><small>LOAN</small><br><strong id="histTotal"></strong></div>
+            <div style="border-left:1px solid var(--border); border-right:1px solid var(--border);"><small>PAID</small><br><strong id="histPaid" style="color:var(--success)"></strong></div>
+            <div><small>BALANCE</small><br><strong id="histBal" style="color:var(--danger)"></strong></div>
+        </div>
+
+        <div id="historyContent" class="scroll-container" style="max-height:250px; margin-bottom:20px; border:1px solid var(--border); border-radius:12px; padding:10px;"></div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+             <button class="btn-primary" style="background:var(--warning);" onclick="addPenalty()"><i class="fas fa-radiation"></i> Penalty</button>
+             <button class="btn-primary" style="background:var(--secondary);" onclick="printMiniReceipt(selectedId)"><i class="fas fa-print"></i> Receipt</button>
+        </div>
+        <button class="btn-primary" style="background:transparent; color:var(--danger); box-shadow:none; margin-top:10px; font-size:0.8rem;" onclick="delLoan(selectedId)"><i class="fas fa-trash"></i> Delete Record</button>
+    </div>
+</div>
+
+<script>
+    // --- STATE MANAGEMENT ---
+    let db = { loans: [], payments: [] };
+    let currentTab = 'active';
+    let selectedId = null;
+    let chartInstance = null;
+
+    // --- INITIALIZATION ---
+    window.onload = () => {
+        let saved = localStorage.getItem('lendmaster_pro_db');
+        if(saved) db = JSON.parse(saved);
+        
+        let theme = localStorage.getItem('theme');
+        if(theme) document.documentElement.setAttribute('data-theme', theme);
+        
+        let today = new Date().toISOString().split('T')[0];
+        ['dueDate', 'm_dueDate', 'payDate'].forEach(id => document.getElementById(id).value = today);
+
+        updateUI();
+    };
+
+    function save() {
+        localStorage.setItem('lendmaster_pro_db', JSON.stringify(db));
+        updateUI();
+    }
+
+    // --- CORE LOGIC ---
+    function addLoan() { processLoan('name', 'amount', 'interest', 'dueDate'); }
+    function addLoanMobile() { processLoan('m_name', 'm_amount', 'm_interest', 'm_dueDate'); closeModal('addModal'); }
+
+    function processLoan(nId, aId, iId, dId) {
+        let name = document.getElementById(nId).value;
+        let amount = parseFloat(document.getElementById(aId).value);
+        let interest = parseFloat(document.getElementById(iId).value);
+        let due = document.getElementById(dId).value;
+
+        if(!name || !amount) return showToast("Please complete details", "error");
+
+        let total = amount + (amount * (interest/100));
+        db.loans.push({
+            id: Date.now(), name, principal: amount, interest, total, balance: total, due,
+            created: new Date().toISOString().split('T')[0]
+        });
+        
+        document.getElementById(nId).value = '';
+        document.getElementById(aId).value = '';
+        save();
+        showToast("New loan added successfully!", "success");
+    }
+
+    // --- DYNAMIC RENDERING (THE "EFFECTS" PART) ---
+    function updateUI() {
+        renderList();
+        renderStats();
+        renderChart();
+        renderMiniLog();
+    }
+
+    function renderList() {
+        let container = document.getElementById('loanList');
+        let search = document.getElementById('search').value.toLowerCase();
+        container.innerHTML = '';
+
+        let filtered = db.loans.filter(l => {
+            let isPaid = l.balance <= 0.5;
+            let matchTab = currentTab === 'active' ? !isPaid : isPaid;
+            return matchTab && l.name.toLowerCase().includes(search);
+        });
+
+        if(filtered.length === 0) {
+            container.innerHTML = `<div style="text-align:center; padding:40px; color:var(--text-muted); opacity:0.6;"><i class="fas fa-inbox" style="font-size:2rem; margin-bottom:10px;"></i><br>No records found</div>`;
+            return;
+        }
+
+        // Sort: Overdue -> High Balance -> Name
+        let today = new Date().toISOString().split('T')[0];
+        filtered.sort((a,b) => {
+            let aDue = (a.balance > 0.5 && a.due < today) ? 1 : 0;
+            let bDue = (b.balance > 0.5 && b.due < today) ? 1 : 0;
+            return (bDue - aDue) || (b.balance - a.balance);
+        });
+
+        filtered.forEach(l => {
+            let initials = l.name.substring(0,2).toUpperCase();
+            
+            // Logic for Emojis & Badges
+            let dueObj = new Date(l.due);
+            let nowObj = new Date(today);
+            let diffDays = Math.ceil((dueObj - nowObj) / (1000 * 60 * 60 * 24)); 
+            
+            let isPaid = l.balance <= 0.5;
+            let isOverdue = !isPaid && diffDays < 0;
+            
+            let emoji = '';
+            let statusBadge = '';
+            let borderStyle = '';
+
+            if (isPaid) {
+                emoji = '🤑'; // Paid
+                statusBadge = `<span class="badge badge-success">COMPLETED</span>`;
+            } else if (isOverdue) {
+                // ANGRY EMOJIS based on how late
+                let daysLate = Math.abs(diffDays);
+                if (daysLate > 30) emoji = '💀'; // Super late
+                else if (daysLate > 7) emoji = '🤬'; // Very late
+                else if (daysLate > 3) emoji = '😡'; // Late
+                else emoji = '😤'; // Slightly late
+                
+                statusBadge = `<span class="badge badge-danger">OVERDUE (${daysLate}d)</span>`;
+                borderStyle = `border-left: 4px solid var(--danger);`;
+            } else if (diffDays <= 3) {
+                emoji = '😰'; // Due soon
+                statusBadge = `<span class="badge" style="background:rgba(245,158,11,0.1); color:var(--warning);">DUE SOON</span>`;
+            } else {
+                emoji = '🙂'; // Normal
+                statusBadge = `<span class="badge" style="background:rgba(99,102,241,0.1); color:var(--primary);">ACTIVE</span>`;
+            }
+
+            let html = `
+                <div class="loan-item" onclick="openHistory(${l.id})" style="${borderStyle}">
+                    <div style="display:flex; align-items:center; gap:15px;">
+                        <div class="avatar">
+                            ${initials}
+                            <div class="status-emoji">${emoji}</div>
+                        </div>
+                        <div>
+                            <h4 style="margin:0; font-size:0.95rem;">${l.name}</h4>
+                            ${statusBadge}
+                        </div>
+                    </div>
+                    <div style="text-align:right;">
+                        <div style="font-size:0.75rem; color:var(--text-muted)">Balance</div>
+                        <div style="font-weight:700; font-size:1.1rem; color:${l.balance > 0.5 ? 'var(--text-main)' : 'var(--success)'}">${fmt(l.balance)}</div>
+                    </div>
+                </div>
+            `;
+            container.innerHTML += html;
+        });
+    }
+
+    function renderStats() {
+        let cap = db.loans.reduce((a,b) => a + b.principal, 0);
+        let bal = db.loans.reduce((a,b) => a + b.balance, 0);
+        let col = db.payments.reduce((a,b) => a + (b.amount>0?b.amount:0), 0);
+        
+        document.getElementById('statCapital').innerText = fmt(cap);
+        document.getElementById('statBalance').innerText = fmt(bal);
+        document.getElementById('statCollected').innerText = fmt(col);
+    }
+
+    function renderMiniLog() {
+        let div = document.getElementById('miniLog');
+        div.innerHTML = '';
+        let logs = db.payments.slice(0, 10); // Show last 10
+        if(logs.length === 0) return div.innerHTML = `<div style="padding:20px; text-align:center; font-size:0.8rem; color:var(--text-muted)">No recent transactions</div>`;
+
+        logs.forEach(p => {
+            let isPen = p.amount <= 0;
+            div.innerHTML += `
+                <div style="padding:12px 20px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; font-size:0.85rem;">
+                    <div><strong style="color:var(--text-main)">${p.name}</strong><br><small style="color:var(--text-muted)">${p.date}</small></div>
+                    <div style="color:${isPen ? 'var(--danger)' : 'var(--success)'}; font-weight:600;">${isPen ? 'PENALTY' : '+' + fmt(p.amount)}</div>
+                </div>
+            `;
+        });
+    }
+
+    function renderChart() {
+        let ctx = document.getElementById('financeChart').getContext('2d');
+        if(chartInstance) chartInstance.destroy();
+        
+        let collected = db.payments.reduce((a,b) => a + (b.amount>0?b.amount:0), 0);
+        let projected = db.loans.reduce((a,b) => a + (b.total - b.principal), 0);
+        
+        chartInstance = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Collected', 'Pending Interest'],
+                datasets: [{
+                    data: [collected, projected],
+                    backgroundColor: ['#10b981', '#64748b'],
+                    borderWidth: 0,
+                    hoverOffset: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '70%',
+                plugins: {
+                    legend: { position: 'bottom', labels: { usePointStyle: true, font: {size:11} } }
+                }
+            }
+        });
+    }
+
+    // --- ACTIONS ---
+    function openHistory(id) {
+        selectedId = id;
+        let l = db.loans.find(x => x.id === id);
+        let pays = db.payments.filter(x => x.loanId === id);
+
+        document.getElementById('histTotal').innerText = fmt(l.total);
+        document.getElementById('histPaid').innerText = fmt(l.total - l.balance);
+        document.getElementById('histBal').innerText = fmt(l.balance);
+
+        let html = '<table style="width:100%; border-collapse:collapse; font-size:0.9rem;">';
+        if(pays.length === 0) html += `<tr><td style="text-align:center; padding:20px; color:var(--text-muted)">No payments yet</td></tr>`;
+        
+        pays.forEach(p => {
+             let isPen = p.note && p.note.includes("PENALTY");
+             html += `
+                <tr style="border-bottom:1px solid var(--border)">
+                    <td style="padding:10px 0;">${p.date}<br><small style="color:var(--text-muted)">${p.note || 'Payment'}</small></td>
+                    <td style="text-align:right; font-weight:600; color:${isPen?'var(--danger)':'var(--success)'}">${isPen ? '⚠' : '+' + fmt(p.amount)}</td>
+                </tr>
+             `;
+        });
+        html += '</table>';
+        
+        // Add Pay Button inside History if balance exists
+        if(l.balance > 0.5) {
+            html = `<button class="btn-primary" style="margin-bottom:15px;" onclick="openPay(${l.id})">💰 Add New Payment</button>` + html;
+        }
+
+        document.getElementById('historyContent').innerHTML = html;
+        openModal('historyModal');
+    }
+
+    function openPay(id) {
+        selectedId = id;
+        let l = db.loans.find(x => x.id === id);
+        document.getElementById('payName').innerText = l.name;
+        document.getElementById('payAmount').value = '';
+        document.getElementById('payNote').value = '';
+        closeModal('historyModal'); // switch modals
+        openModal('payModal');
+        setTimeout(() => document.getElementById('payAmount').focus(), 100);
+    }
+
+    function processPayment() {
+        let amt = parseFloat(document.getElementById('payAmount').value);
+        let note = document.getElementById('payNote').value;
+        let date = document.getElementById('payDate').value;
+        
+        if(!amt || amt <= 0) return showToast("Invalid amount", "error");
+        
+        let l = db.loans.find(x => x.id === selectedId);
+        if(amt > l.balance + 10) return showToast("Amount exceeds balance!", "error");
+
+        l.balance -= amt;
+        if(l.balance < 0) l.balance = 0;
+
+        db.payments.unshift({ id: Date.now(), loanId: l.id, name: l.name, amount: amt, date: date, note: note });
+        
+        closeModal('payModal');
+        save();
+        
+        // Success Effect
+        if(l.balance === 0) showToast(`Loan fully paid! 🤑`, "success");
+        else showToast("Payment recorded", "success");
+    }
+
+    function addPenalty() {
+        let amount = prompt("Enter penalty amount (PHP):", "100");
+        if(amount) {
+            let pen = parseFloat(amount);
+            let l = db.loans.find(x => x.id === selectedId);
+            l.total += pen;
+            l.balance += pen;
+            db.payments.unshift({ id: Date.now(), loanId: l.id, name: l.name, amount: 0, date: new Date().toISOString().split('T')[0], note: `PENALTY: ${fmt(pen)}` });
+            save();
+            openHistory(selectedId);
+            showToast("Penalty added", "warning");
+        }
+    }
+
+    function delLoan(id) {
+        if(confirm("Delete this entire loan record?")) {
+            db.loans = db.loans.filter(x => x.id !== id);
+            db.payments = db.payments.filter(x => x.loanId !== id);
+            save();
+            closeModal('historyModal');
+            showToast("Record deleted", "error");
+        }
+    }
+
+    // --- UTILS ---
+    function fmt(n) { return '₱' + n.toLocaleString('en-PH', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+    function setTab(t, el) { currentTab = t; document.querySelectorAll('.tab').forEach(e => e.classList.remove('active')); el.classList.add('active'); renderList(); }
+    function openModal(id) { document.getElementById(id).classList.add('active'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+    
+    function showToast(msg, type) {
+        let t = document.createElement('div');
+        t.className = 'toast';
+        t.style.borderLeftColor = type==='error'?'var(--danger)':'var(--success)';
+        t.innerHTML = `<span>${msg}</span>`;
+        document.getElementById('toast-container').appendChild(t);
+        setTimeout(() => t.remove(), 3000);
+    }
+    
+    function toggleTheme() {
+        let curr = document.documentElement.getAttribute('data-theme');
+        let next = curr === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('theme', next);
+    }
+
+    function resetApp() { if(confirm("Clear ALL data?")) { localStorage.removeItem('lendmaster_pro_db'); location.reload(); } }
+    
+    function exportData() {
+        let data = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(db));
+        let a = document.createElement('a'); a.href = data; a.download = 'lendmaster_backup.json'; a.click();
+    }
+    
+    function importData(el) {
+        let r = new FileReader();
+        r.onload = e => { try { db = JSON.parse(e.target.result); save(); showToast("Data restored"); } catch(x){ showToast("Error file", "error"); } };
+        r.readAsText(el.files[0]);
+    }
+
+    // --- PDF AUTO-FIT LOGIC ---
+    function printMiniReceipt(id) {
+        let l = db.loans.find(x => x.id === id);
+        let pays = db.payments.filter(x => x.loanId === id);
+        
+        // Prepare Data
+        let body = pays.map(p => {
+            if(p.amount > 0) return [p.date, `PHP ${p.amount.toLocaleString('en-PH', {minimumFractionDigits:2})}`];
+            if(p.note.includes("PENALTY")) return [p.date, "PENALTY"];
+            return null;
+        }).filter(x => x);
+
+        if(body.length === 0) body = [["No payments", "-"]];
+
+        // --- AUTO FIT CALCULATION ---
+        // Header ~35mm, Footer ~25mm, Per Row ~8mm
+        let estimatedHeight = 35 + 25 + (body.length * 8) + 10;
+        // Minimum height 80mm so it doesn't look too weird if empty
+        if(estimatedHeight < 80) estimatedHeight = 80;
+
+        const { jsPDF } = window.jspdf;
+        // Set dynamic height
+        const doc = new jsPDF({ 
+            orientation: 'portrait', 
+            unit: 'mm', 
+            format: [80, estimatedHeight] 
+        });
+        
+        const txt = (str, x, y, opts) => doc.text(str, x, y, opts);
+        const php = (n) => 'PHP ' + n.toLocaleString('en-PH', {minimumFractionDigits:2});
+
+        // Header
+        doc.setFontSize(14); doc.setFont("helvetica", "bold");
+        txt("LENDMASTER", 40, 10, {align:"center"});
+        doc.setFontSize(8); doc.setFont("helvetica", "normal");
+        txt("Payment Receipt", 40, 15, {align:"center"});
+        txt("--------------------------------", 40, 18, {align:"center"});
+
+        doc.setFontSize(9);
+        txt(`Name: ${l.name}`, 5, 25);
+        txt(`Total Loan: ${php(l.total)}`, 5, 30);
+        
+        // Table
+        doc.autoTable({
+            startY: 35, head: [['Date', 'Amount']], body: body,
+            theme: 'plain', styles: { fontSize: 8, font: "helvetica" },
+            columnStyles: { 1: { halign: 'right' } },
+            margin: { left: 2, right: 2 }
+        });
+
+        // Footer
+        let fy = doc.lastAutoTable.finalY + 5;
+        txt("--------------------------------", 40, fy, {align:"center"});
+        doc.setFontSize(10); doc.setFont("helvetica", "bold");
+        txt(`BAL: ${php(l.balance)}`, 75, fy+5, {align:"right"});
+        
+        doc.setFontSize(7); doc.setFont("helvetica", "italic");
+        txt("Auto-generated receipt", 40, fy+12, {align:"center"});
+        
+        doc.save(`${l.name}_receipt.pdf`);
+    }
+</script>
+</body>
+</html>
